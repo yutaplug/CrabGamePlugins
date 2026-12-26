@@ -1,5 +1,8 @@
 <Solution>
+  <Project Path="AlwaysRun/AlwaysRun.csproj" />
   <Project Path="CustomPing/CustomPing.csproj" />
   <Project Path="NoMuck/NoMuck.csproj" />
+  <Project Path="PluginManager/PluginManager.csproj" />
   <Project Path="SohIsGay/SohIsGay.csproj" />
+  <Project Path="NewTagMod/NewTagMod.csproj" />
 </Solution>

@@ -1,0 +1,14 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Crab Game install with BepInEx 6 IL2CPP (bleeding edge) -->
+    <GameDir Condition="'$(GameDir)' == ''">C:/Program Files (x86)/Steam/steamapps/common/Crab Game</GameDir>
+    <BepInExDir>$(GameDir)/BepInEx</BepInExDir>
+    <GameInstalled Condition="Exists('$(BepInExDir)/unhollowed/Assembly-CSharp.dll')">true</GameInstalled>
+    <!-- Without the game, build against the copies in lib, which have no code -->
+    <ReferenceDir>$(BepInExDir)</ReferenceDir>
+    <ReferenceDir Condition="'$(GameInstalled)' != 'true'">$(MSBuildThisFileDirectory)lib</ReferenceDir>
+    <UnhollowedDir>$(ReferenceDir)/unhollowed</UnhollowedDir>
+  </PropertyGroup>
+
+</Project>

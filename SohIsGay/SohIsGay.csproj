@@ -10,23 +10,14 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-
-    <!-- Crab Game install with BepInEx 6 IL2CPP (bleeding edge) -->
-    <GameDir Condition="'$(GameDir)' == ''">C:/Program Files (x86)/Steam/steamapps/common/Crab Game</GameDir>
-    <BepInExDir>$(GameDir)/BepInEx</BepInExDir>
-    <UnhollowedDir>$(BepInExDir)/unhollowed</UnhollowedDir>
   </PropertyGroup>
 
-  <Target Name="CheckUnhollowed" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(UnhollowedDir)/Assembly-CSharp.dll')" Text="Unhollowed assemblies not found in $(UnhollowedDir). Set GameDir and run the game once with BepInEx." />
-  </Target>
-
   <ItemGroup>
-    <Reference Include="$(BepInExDir)/core/BepInEx.Core.dll" Private="false" />
-    <Reference Include="$(BepInExDir)/core/BepInEx.IL2CPP.dll" Private="false" />
-    <Reference Include="$(BepInExDir)/core/0Harmony.dll" Private="false" />
-    <Reference Include="$(BepInExDir)/core/UnhollowerBaseLib.dll" Private="false" />
-    <Reference Include="$(BepInExDir)/core/UnhollowerRuntimeLib.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/BepInEx.IL2CPP.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/0Harmony.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/UnhollowerBaseLib.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/UnhollowerRuntimeLib.dll" Private="false" />
     <Reference Include="$(UnhollowedDir)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(UnhollowedDir)/Il2Cppmscorlib.dll" Private="false" />
     <Reference Include="$(UnhollowedDir)/UnityEngine.CoreModule.dll" Private="false" />
@@ -35,8 +26,8 @@
     <Reference Include="$(UnhollowedDir)/Unity.TextMeshPro.dll" Private="false" />
   </ItemGroup>
 
-  <!-- Copy the built DLL straight into BepInEx/plugins -->
-  <Target Name="CopyToPlugins" AfterTargets="Build">
+  <!-- Copy the built DLL straight into BepInEx/plugins, if the game is installed -->
+  <Target Name="CopyToPlugins" AfterTargets="Build" Condition="'$(GameInstalled)' == 'true'">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins" />
     <Message Importance="high" Text="Copied $(TargetFileName) to $(BepInExDir)/plugins" />
   </Target>

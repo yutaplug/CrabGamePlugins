@@ -2,9 +2,14 @@
 
 BepInEx plugins for Crab Game, one folder and project per plugin:
 
-- `CustomPing`: replaces the ping shown in the player list with a number from a config file. Details in `CustomPing/CLAUDE.md`.
+- `AlwaysRun`: runs without holding the run key. Adds a checkbox to Settings > Controls.
+- `CustomPing`: replaces the ping shown in the player list (Tab) with a number from its config file.
+- `NewTagMod`: fills in the lobby creation menu for tag (name, player limit, mode and maps) and keeps the game going without the lobby or win screen.
 - `NoMuck`: turns off the chat profanity filter.
-- `SohIsGay`: fills the start menu with joke text. Details in `SohIsGay/CLAUDE.md`.
+- `PluginManager`: adds a Plugins tab to the settings to turn plugins on and off.
+- `SohIsGay`: joke plugin that fills the start menu with "soh is gay" text. Local only.
+
+This is the only `CLAUDE.md`. Document every plugin here, not in its own folder.
 
 ## Build
 
@@ -15,8 +20,139 @@ dotnet build NoMuck -c Release       # one plugin
 
 - Each build also copies the DLL into the game's `BepInEx/plugins`. Close the game first, or the DLLs are locked and the copy fails.
 - If the game is installed elsewhere, add `-p:GameDir="D:/path/to/Crab Game"`.
-- To add a plugin, create its folder and project, then run `dotnet sln add <folder>`.
+- References come from `BepInEx/core` and `BepInEx/unhollowed`. BepInEx generates `unhollowed` the first time the game runs with it.
+- Without the game, as on GitHub, the build uses the reference assemblies in `lib` instead and copies nothing. They have names and signatures but no code. `Directory.Build.props` picks between the two.
+- To add a plugin, create its folder and project, then run `dotnet sln add <folder>`. Also add it to the matrix in `.github/workflows/build.yml` and to the table in `README.md`.
+- User config is `BepInEx/config/<plugin>.cfg`, created on first launch.
+
+### Reference assemblies
+
+If a plugin needs another DLL, or a game update changes one, make a new copy with [Refasmer](https://github.com/JetBrains/Refasmer) (`dotnet tool install -g JetBrains.Refasmer.CliTool`). Never put the original DLLs in the repo.
+
+```powershell
+refasmer --public --omit-non-api-members=false -O lib/unhollowed "<game>/BepInEx/unhollowed/<name>.dll"
+```
+
+### Downloads
+
+The `Build` workflow uploads each DLL as its own artifact. The README links to the latest ones from a push or monthly run on `main` through nightly.link, using the workflow file name and artifact name.
+
+## Testing
+
+- Never open the game or test changes in it yourself. The user does the testing. If something can only be found out with the game running, ask the user to open it.
+- There are no automated tests. After the user has tested, check `BepInEx/LogOutput.log`. The log is written with a delay, so the last lines can be missing while the game runs. If two copies of the game are open, the second one logs to `LogOutput.1.log`.
 
 ## Git
 
 - Never add Claude as a contributor: no `Co-Authored-By` lines in commits and no "Generated with Claude Code" lines in pull requests.
+
+## Environment
+
+- BepInEx 6.0.0-be.577, IL2CPP, Unity 2020.3.21. This build uses **Unhollower** (`UnhollowerBaseLib`, `BepInEx.IL2CPP`), not the newer Il2CppInterop, so examples for current BepInEx 6 builds need adapting.
+- Target framework is `netstandard2.1`.
+
+## Inspecting the game's code
+
+The game is compiled to native code, so there is no C# source to read. `BepInEx/unhollowed/Assembly-CSharp.dll` has the classes and signatures but no logic, which is only in `GameAssembly.dll`. `tools/Inspector` reads both. It needs the .NET 10 SDK and is not part of the solution, so build it separately:
+
+```powershell
+dotnet build tools/Inspector -c Release
+$inspector = "tools/Inspector/bin/Release/net10.0/Inspector.exe"
+
+& $inspector find "sprint"                      # classes, properties and methods matching a regex
+& $inspector type PlayerInput                   # all members of a class
+& $inspector dis PlayerInput "^NotFrozenInput$" # disassembly, with calls and strings named
+& $inspector callers 17C0C90                    # who calls the method at this address (shown by dis)
+& $inspector fields serverNameField             # field offsets of the class with this field
+```
+
+How to go about it:
+
+1. `find` a word from the feature. Field names and many method names survived obfuscation, class names mostly didn't.
+2. `type` the class it belongs to, to see what else it has.
+3. `dis` the interesting methods. `[rcx+38h]` is a field of the object: look the offset up with `fields`. Arguments are in `rcx` (the object), `rdx`, `r8`, `r9`, then the stack.
+4. Before patching, use `callers` to check that everything goes through that method. Calls through Unity events or virtual methods are not listed.
+
+`?` in the output is a name that was lost to obfuscation. Obfuscated names like `Method_Private_Void_0` come from Unhollower.
+
+## Gotchas
+
+- Class names are obfuscated and can change with game updates. Find types by surviving member names (e.g. `SendClientPing`), never by names like `MonoBehaviourPublicInpabyInInInUnique`. Check with `find` that the names match only one class.
+- Methods with `_PDM_` in the name are mostly unused decoy copies left by the obfuscator. Several contain slightly altered logic, so don't patch them or trust them as reference. The inspector hides them, except in `dis` and `callers`.
+- When scanning all types, use plain reflection. `AccessTools.DeclaredMethod` logs a HarmonyX warning for every type that doesn't match.
+- Harmony prefixes use positional arguments (`__0`), because the parameter names are not the originals.
+- The game is stripped: a Unity method can compile fine but be missing at runtime. `Object.FindObjectsOfType(Type)` is missing, so use the `(Type, bool)` overload. `Canvas.set_renderMode` was also stripped, but works because Unhollower calls the engine directly for it.
+- Prefer `AddComponent(Il2CppType.Of<T>())` over the generic version.
+- Keep managed-only types out of the method signatures and fields of classes injected into IL2CPP, such as `Ticker` in SohIsGay.
+- Compare Unity objects with `==`, not `is null`, so destroyed objects are detected.
+
+## AlwaysRun
+
+- `Patches.cs`: the Harmony patches. `SettingsOption.cs`: the checkbox.
+- `PlayerInput` passes the pressed keys to the player movement with `SetInput(movement, crouching, jumping, sprinting)`. The prefix sets `sprinting` to true.
+- The checkbox is a copy of the "Hold to crouch" row, added when the settings menu starts. It is saved in the plugin's config, not in the game's save file.
+
+## CustomPing
+
+- `Settings.cs`: `Enabled` and `Ping` entries, plus reloading when the file changes. `Patches.cs`: the Harmony prefix.
+
+How ping works in the game:
+
+1. The client pings the host and keeps recent round-trip times (`PingServer`, `AddPing`).
+2. On a repeating timer it averages them and calls the static `SendClientPing(int)`. **This is what we patch.**
+3. The host's `GetClientPing` stores the number for that client without validating it.
+4. On another timer the host sends everyone's stored pings to the lobby (`SendPlayerPings`).
+5. Each client's `PlayerPings` handler writes them to its player objects, and the Tab row's `SetPlayer` displays them.
+
+Consequences:
+
+- The custom ping is seen by the whole lobby, not only locally.
+- It only changes the reported number, not real latency. The game's own debug overlay uses `GetPing` and still shows the real value.
+- The timers run every 2 to 5 seconds, so a change takes a few seconds to appear.
+- The methods calling `SendClientPing` have obfuscated names and decoy copies. Patch `SendClientPing` itself, not its callers.
+
+## PluginManager
+
+- `PluginFile.cs`: finds plugins and enables or disables them. `PluginsTab.cs`: the tab. `Plugin.cs`: finds the settings classes and patches the menu.
+- A plugin is disabled by renaming its DLL to `<name>.dll.disabled`, which BepInEx does not load. Windows allows renaming a loaded DLL (not overwriting it), but it only takes effect on the next start.
+- Building a disabled plugin copies a new DLL next to the disabled one, which enables it again. After building everything, delete the new copy of plugins the user had disabled.
+- The settings tabs are two matching arrays, `settingMenus` (pages) and `btns` (tab buttons), shown with `Select(index)`. The tab is added to the end of both.
+- The page, tab button and rows are copies of the Controls page, the last tab and the "Hold to crouch" row. Never copy the "Reset save file" row: its button is wired up in the scene, so a copy would still reset the save.
+- PluginManager does not list itself, because it could not be turned on again in game.
+- The menu exists twice, in the main menu and in the pause menu, with the same layout. Both get the tab.
+
+## SohIsGay
+
+- `Plugin.cs`: entry point and config (`Text`, `FontSize`, read at launch).
+- `StartMenu.cs`: finds the game's menu manager (by `menuUi` and `lobbyUi`) and reports whether the start screen is open.
+- `Ticker.cs`: injected MonoBehaviour that refreshes the overlay every 0.2 s, and stops it after an error.
+- `Overlay.cs`: creates the canvas, finds the buttons and lays out the text.
+
+How it works:
+
+- The text shows only while the menu manager's `menuUi` panel is active, so not in lobbies or matches.
+- The overlay is a screen-space canvas on top of everything. It has no `GraphicRaycaster`, so it can't block clicks.
+- Each refresh reads the screen rectangle of every active `Selectable` (buttons, inputs, sliders), then fills each row of the screen between them. Rectangles covering over 60% of the screen are treated as backdrops and ignored.
+- The overlay belongs to the menu scene and is destroyed with it, so `Refresh` recreates it when needed.
+
+## NewTagMod
+
+- `Settings.cs`: config, reloaded each time the menu is filled in. `LobbyMenu.cs`: finds the menu classes and fills them in. `NonStop.cs`: non-stop mode. `Patches.cs`: when those run.
+
+Lobby menu:
+
+- The menu's enabled maps and modes are the `playableMaps` and `allPlayableGameModes` lists on two managers that live as long as the game. The "Maps & Modes" tab creates its checkboxes from them when first opened, so the lists are set before that.
+- The first tab also sets them, because a lobby can be created without ever opening "Maps & Modes".
+- Values are only filled in when the menu starts, so they can still be changed by hand before creating the lobby.
+- The menu shows "Small" in map names as "(S)". The config uses the menu's names.
+- Not called TagMod, because another plugin already has that name.
+
+Non-stop mode (`[NonStop]` in the config), in lobbies the user hosts:
+
+- The host decides everything and the other players follow its packets, so only the host needs the plugin.
+- In the lobby, `GameModeWaiting.Update` starts the game `StartDelay` seconds after a second player has spawned.
+- `GameMode.modeState` goes Freeze, Playing, Ended, GameOver. When the timer runs out in Ended, `GameMode.Update` calls `NextGame`. In GameOver it calls `SendWinner` (win screen, 11 seconds, then `RestartLobby`), or `RestartLobby` directly if nobody won.
+- Both are replaced with `StartGames`, which is what the lobby uses. With fewer than two players left, the lobby opens as usual to wait for someone.
+- `StartGames` assumes it runs in the lobby. Elsewhere it leaves dead players and late joiners as spectators and counts only the living, so `StartGame` marks everyone as playing afterwards and `CountEveryone` corrects the count.
+- Between rounds of one game, eliminated players and late joiners still spectate, as in the normal game.
+- `SetGameModeTimer(seconds, state)` also changes the state when given the next one. -1 changes only the timer.
