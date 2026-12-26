@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="CustomPing/CustomPing.csproj" />
+  <Project Path="NoMuck/NoMuck.csproj" />
+  <Project Path="SohIsGay/SohIsGay.csproj" />
+</Solution>
