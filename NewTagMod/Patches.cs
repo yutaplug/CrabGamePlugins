@@ -33,6 +33,12 @@ namespace NewTagMod
         static void Postfix() => NonStop.InLobby();
     }
 
+    [HarmonyPatch(typeof(GameMode), nameof(GameMode.Update))]
+    internal static class RoundUpdatePatch
+    {
+        static void Prefix(GameMode __instance) => NonStop.DuringRound(__instance);
+    }
+
     // After a round, before the next one loads.
     [HarmonyPatch(typeof(GameMode), nameof(GameMode.EndRound))]
     internal static class RoundEndPatch
@@ -69,5 +75,22 @@ namespace NewTagMod
         static MethodBase TargetMethod() => NonStop.GetPlayersAlive;
 
         static void Postfix(ref int __result) => NonStop.CountEveryone(ref __result);
+    }
+
+    [HarmonyPatch]
+    internal static class IntroPatch
+    {
+        static MethodBase TargetMethod() => Intro.Update;
+
+        static bool Prefix(object __instance) => !Intro.Skip(__instance);
+    }
+
+    // The host telling everyone about a tag.
+    [HarmonyPatch]
+    internal static class TagPatch
+    {
+        static MethodBase TargetMethod() => TagDistance.TagPlayer;
+
+        static void Postfix(ulong __0, ulong __1) => TagDistance.Announce(__0, __1);
     }
 }

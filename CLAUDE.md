@@ -4,7 +4,7 @@ BepInEx plugins for Crab Game, one folder and project per plugin:
 
 - `AlwaysRun`: runs without holding the run key. Adds a checkbox to Settings > Controls.
 - `CustomPing`: replaces the ping shown in the player list (Tab) with a number from its config file.
-- `NewTagMod`: fills in the lobby creation menu for tag (name, player limit, mode and maps) and keeps the game going without the lobby or win screen.
+- `NewTagMod`: fills in the lobby creation menu for tag (name, player limit, mode and maps), keeps the game going without the lobby or win screen, skips the intro view and shows tag distances in the chat.
 - `NoMuck`: turns off the chat profanity filter.
 - `PluginManager`: adds a Plugins tab to the settings to turn plugins on and off.
 - `SohIsGay`: joke plugin that fills the start menu with "soh is gay" text. Local only.
@@ -85,6 +85,7 @@ How to go about it:
 - Prefer `AddComponent(Il2CppType.Of<T>())` over the generic version.
 - Keep managed-only types out of the method signatures and fields of classes injected into IL2CPP, such as `Ticker` in SohIsGay.
 - Compare Unity objects with `==`, not `is null`, so destroyed objects are detected.
+- The game detects mods by itself: at launch it looks for a `BepInEx` or `mods` folder and for extra DLLs next to the exe, and stores the result in the misleadingly named `connectedToSteam`. Lobbies are then created with `AllMaps` set to `True`, and the server list only asks Steam for lobbies with the same value. Modded and unmodded players therefore don't see each other's lobbies in the list, whichever plugins are on. Joining by code or invite does not use this filter.
 
 ## AlwaysRun
 
@@ -137,7 +138,7 @@ How it works:
 
 ## NewTagMod
 
-- `Settings.cs`: config, reloaded each time the menu is filled in. `LobbyMenu.cs`: finds the menu classes and fills them in. `NonStop.cs`: non-stop mode. `Patches.cs`: when those run.
+- `Settings.cs`: config, reloaded each time the menu is filled in. `LobbyMenu.cs`: finds the menu classes and fills them in. `NonStop.cs`: non-stop mode. `Intro.cs`: skips the camera view at the start of a round. `TagDistance.cs`: tag distances in the chat. `Game.cs`: finds the game's classes. `Patches.cs`: when those run.
 
 Lobby menu:
 
@@ -151,8 +152,20 @@ Non-stop mode (`[NonStop]` in the config), in lobbies the user hosts:
 
 - The host decides everything and the other players follow its packets, so only the host needs the plugin.
 - In the lobby, `GameModeWaiting.Update` starts the game `StartDelay` seconds after a second player has spawned.
+- A round starts frozen. The host refuses to spawn anyone after that countdown and makes them spectate, so it is only cut to `FreezeTime` once all playing clients have spawned.
+- Each client closes its intro view by itself when little of the countdown is left. Going straight to Playing would skip that and leave the others stuck in the view, so the host first sends everyone the short countdown.
 - `GameMode.modeState` goes Freeze, Playing, Ended, GameOver. When the timer runs out in Ended, `GameMode.Update` calls `NextGame`. In GameOver it calls `SendWinner` (win screen, 11 seconds, then `RestartLobby`), or `RestartLobby` directly if nobody won.
 - Both are replaced with `StartGames`, which is what the lobby uses. With fewer than two players left, the lobby opens as usual to wait for someone.
 - `StartGames` assumes it runs in the lobby. Elsewhere it leaves dead players and late joiners as spectators and counts only the living, so `StartGame` marks everyone as playing afterwards and `CountEveryone` corrects the count.
 - Between rounds of one game, eliminated players and late joiners still spectate, as in the normal game.
 - `SetGameModeTimer(seconds, state)` also changes the state when given the next one. -1 changes only the timer.
+
+Intro view:
+
+- The Continue button calls `StopCinematic`, which calls `InvokeStop` on the camera flight. The patch calls that on the flight's first `Update`, when the scene is ready. It is local and works in every lobby.
+
+Tag distance:
+
+- Hits are checked by the host, which then sends `TagPlayer(tagger, tagged)` to everyone. The first taggers of a round are sent with 0 as the tagger.
+- `SendChatMessage(1, text)` on the host shows a message from the server to everyone, including the host.
+- Distances use the positions the host sees, so with lag they can differ a little from what the tagger saw.

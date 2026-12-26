@@ -31,6 +31,7 @@ namespace NewTagMod
             if (NonStop.Find(out missing))
             {
                 harmony.PatchAll(typeof(LobbyUpdatePatch));
+                harmony.PatchAll(typeof(RoundUpdatePatch));
                 harmony.PatchAll(typeof(RoundEndPatch));
                 harmony.PatchAll(typeof(GameOverPatch));
                 harmony.PatchAll(typeof(WinScreenPatch));
@@ -39,6 +40,16 @@ namespace NewTagMod
             }
             else
                 Log.LogError($"Not found: {missing}. The game may have been updated. Non-stop mode is unavailable.");
+
+            if (Intro.Find())
+                harmony.PatchAll(typeof(IntroPatch));
+            else
+                Log.LogError("Intro not found. The game may have been updated. It will not be skipped.");
+
+            if (TagDistance.Find())
+                harmony.PatchAll(typeof(TagPatch));
+            else
+                Log.LogError("Tags or chat not found. The game may have been updated. Tag distances will not be shown.");
 
             Log.LogInfo($"Initialized [{NAME} v{VERSION}]");
         }
