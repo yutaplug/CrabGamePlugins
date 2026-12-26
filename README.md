@@ -17,8 +17,8 @@ The downloads are always the latest build of `main`.
 
 ## Install
 
-1. Install BepInEx 6 for IL2CPP games (x64) in the Crab Game folder. The plugins are made for build `6.0.0-be.577`; newer builds may not work.
-2. Start the game once and close it again.
+1. Download [BepInEx 6.0.0-be.577](https://builds.bepinex.dev/projects/bepinex_be/577/BepInEx_UnityIL2CPP_x64_ec79ad0_6.0.0-be.577.zip) and extract it into the Crab Game folder, next to `Crab Game.exe`. Newer builds may not work with these plugins.
+2. Start the game once and close it again. The first start takes longer than usual.
 3. Put the DLLs you want in `Crab Game/BepInEx/plugins`.
 
 Settings are in `Crab Game/BepInEx/config`, one file per plugin, created the first time the game starts with it.

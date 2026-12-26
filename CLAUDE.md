@@ -35,7 +35,7 @@ refasmer --public --omit-non-api-members=false -O lib/unhollowed "<game>/BepInEx
 
 ### Downloads
 
-On every push to `main`, the `Build` workflow replaces the DLLs in the `latest` release, which the README links to. nightly.link was not used because it only serves zips.
+On every push to `main` that changes more than Markdown files, the `Build` workflow replaces the DLLs in the `latest` release, which the README links to. nightly.link was not used because it only serves zips.
 
 ## Testing
 
