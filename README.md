@@ -23,6 +23,12 @@ The downloads are always the latest build of `main`.
 
 Settings are in `Crab Game/BepInEx/config`, one file per plugin, created the first time the game starts with it.
 
+## Empty server list?
+
+With BepInEx installed, Crab Game only lists lobbies of other modded players. This is the game's own filter, not a problem with these plugins. Lobby codes and Steam invites still work with everyone.
+
+[AntiAntiBepinex](https://github.com/o7Moon/CrabGame.AntiAntiBepinex), a separate mod by o7Moon, removes this filter so you see the normal lobbies. It does this by turning off the game's mod check, so some hosts may not be happy about it.
+
 ## Build
 
 With the [.NET SDK](https://dotnet.microsoft.com/download) installed:
