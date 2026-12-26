@@ -22,7 +22,7 @@ dotnet build NoMuck -c Release       # one plugin
 - If the game is installed elsewhere, add `-p:GameDir="D:/path/to/Crab Game"`.
 - References come from `BepInEx/core` and `BepInEx/unhollowed`. BepInEx generates `unhollowed` the first time the game runs with it.
 - Without the game, as on GitHub, the build uses the reference assemblies in `lib` instead and copies nothing. They have names and signatures but no code. `Directory.Build.props` picks between the two.
-- To add a plugin, create its folder and project, then run `dotnet sln add <folder>`. Also add it to the matrix in `.github/workflows/build.yml` and to the table in `README.md`.
+- To add a plugin, create its folder and project, then run `dotnet sln add <folder>`. Also add it to the table in `README.md`.
 - User config is `BepInEx/config/<plugin>.cfg`, created on first launch.
 
 ### Reference assemblies
@@ -35,7 +35,7 @@ refasmer --public --omit-non-api-members=false -O lib/unhollowed "<game>/BepInEx
 
 ### Downloads
 
-The `Build` workflow uploads each DLL as its own artifact. The README links to the latest ones from a push or monthly run on `main` through nightly.link, using the workflow file name and artifact name.
+On every push to `main`, the `Build` workflow replaces the DLLs in the `latest` release, which the README links to. nightly.link was not used because it only serves zips.
 
 ## Testing
 
