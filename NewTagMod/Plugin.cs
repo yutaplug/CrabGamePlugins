@@ -51,6 +51,11 @@ namespace NewTagMod
             else
                 Log.LogError("Tags or chat not found. The game may have been updated. Tag distances will not be shown.");
 
+            if (Snowballs.Find())
+                harmony.PatchAll(typeof(SnowballPatch));
+            else
+                Log.LogError("Snowballs not found. The game may have been updated. They can still be picked up.");
+
             Log.LogInfo($"Initialized [{NAME} v{VERSION}]");
         }
     }

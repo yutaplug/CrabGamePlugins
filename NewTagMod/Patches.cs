@@ -93,4 +93,13 @@ namespace NewTagMod
 
         static void Postfix(ulong __0, ulong __1) => TagDistance.Announce(__0, __1);
     }
+
+    // The host giving someone an item, such as a snowball from a pile.
+    [HarmonyPatch]
+    internal static class SnowballPatch
+    {
+        static MethodBase TargetMethod() => Snowballs.GiveWeapon;
+
+        static bool Prefix(int __1) => !Snowballs.Blocked(__1);
+    }
 }

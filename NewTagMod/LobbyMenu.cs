@@ -14,7 +14,7 @@ namespace NewTagMod
     internal static class LobbyMenu
     {
         const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        const string TagMode = "Tag";
+        internal const string TagMode = "Tag";
 
         static Type mapManager;
         static Type modeManager;

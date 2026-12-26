@@ -4,7 +4,7 @@ BepInEx plugins for Crab Game, one folder and project per plugin:
 
 - `AlwaysRun`: runs without holding the run key. Adds a checkbox to Settings > Controls.
 - `CustomPing`: replaces the ping shown in the player list (Tab) with a number from its config file.
-- `NewTagMod`: fills in the lobby creation menu for tag (name, player limit, mode and maps), keeps the game going without the lobby or win screen, skips the intro view and shows tag distances in the chat.
+- `NewTagMod`: fills in the lobby creation menu for tag (name, player limit, mode and maps), keeps the game going without the lobby or win screen, skips the intro view, shows tag distances in the chat and blocks snowballs.
 - `NoMuck`: turns off the chat profanity filter.
 - `PluginManager`: adds a Plugins tab to the settings to turn plugins on and off.
 - `SohIsGay`: joke plugin that fills the start menu with "soh is gay" text. Local only.
@@ -138,7 +138,7 @@ How it works:
 
 ## NewTagMod
 
-- `Settings.cs`: config, reloaded each time the menu is filled in. `LobbyMenu.cs`: finds the menu classes and fills them in. `NonStop.cs`: non-stop mode. `Intro.cs`: skips the camera view at the start of a round. `TagDistance.cs`: tag distances in the chat. `Game.cs`: finds the game's classes. `Patches.cs`: when those run.
+- `Settings.cs`: config, reloaded each time the menu is filled in. `LobbyMenu.cs`: finds the menu classes and fills them in. `NonStop.cs`: non-stop mode. `Intro.cs`: skips the camera view at the start of a round. `TagDistance.cs`: tag distances in the chat. `Snowballs.cs`: blocks picking up snowballs. `Game.cs`: finds the game's classes. `Patches.cs`: when those run.
 
 Lobby menu:
 
@@ -151,7 +151,7 @@ Lobby menu:
 Non-stop mode (`[NonStop]` in the config), in lobbies the user hosts:
 
 - The host decides everything and the other players follow its packets, so only the host needs the plugin.
-- In the lobby, `GameModeWaiting.Update` starts the game `StartDelay` seconds after a second player has spawned.
+- In the lobby, `GameModeWaiting.Update` starts the game `StartDelay` seconds after a second player has spawned. It first waits up to 10 seconds for anyone still loading the lobby: their request to enter it would count as having loaded the first map, so the host would not wait for them and would spawn them while they are still on the lobby map (spawn requests don't say which map they are for).
 - A round starts frozen. The host refuses to spawn anyone after that countdown and makes them spectate, so it is only cut to `FreezeTime` once all playing clients have spawned.
 - Each client closes its intro view by itself when little of the countdown is left. Going straight to Playing would skip that and leave the others stuck in the view, so the host first sends everyone the short countdown.
 - `GameMode.modeState` goes Freeze, Playing, Ended, GameOver. When the timer runs out in Ended, `GameMode.Update` calls `NextGame`. In GameOver it calls `SendWinner` (win screen, 11 seconds, then `RestartLobby`), or `RestartLobby` directly if nobody won.
@@ -169,3 +169,11 @@ Tag distance:
 - Hits are checked by the host, which then sends `TagPlayer(tagger, tagged)` to everyone. The first taggers of a round are sent with 0 as the tagger.
 - `SendChatMessage(1, text)` on the host shows a message from the server to everyone, including the host.
 - Distances use the positions the host sees, so with lag they can differ a little from what the tagger saw.
+
+Snowballs:
+
+- A pile asks the host for a snowball (`ServerInteract`), and the host hands it out with `ForceGiveWeapon(player, item, id)`. The patch skips that for the snowball in tag, so it works for everyone in the lobby. The tagger's stick goes through the same method.
+
+Map loading:
+
+- `NextGame` clears the loaded flag of every client, and the host keeps everyone on the loading screen until all playing clients have loaded or a timer runs out. Whoever is too late is eliminated. `StartGames` calls `NextGame`, so non-stop mode keeps this wait.

@@ -12,6 +12,7 @@ namespace NewTagMod
     {
         const int MinPlayers = 2;
         const int Freeze = 0;
+        const float LoadingLimit = 10;
 
         static Type gameLoop;
         static Type lobbyManager;
@@ -97,7 +98,10 @@ namespace NewTagMod
 
             if (enoughPlayersSince < 0)
                 enoughPlayersSince = Time.unscaledTime;
-            if (Time.unscaledTime - enoughPlayersSince < Settings.StartDelay)
+            float waited = Time.unscaledTime - enoughPlayersSince;
+            // Whoever is still loading the lobby would briefly appear in the first round while on the lobby map.
+            bool loading = Count(Game.Get(game, "activePlayers")) < PlayersInLobby;
+            if (waited < Settings.StartDelay || (loading && waited < LoadingLimit))
                 return false;
 
             enoughPlayersSince = -1;
@@ -114,6 +118,7 @@ namespace NewTagMod
             // Other players close the intro when their countdown is almost over, so they need to see that too.
             sendTimer.Invoke(null, new object[] { Settings.FreezeTime, Freeze });
             mode.SetGameModeTimer(Settings.FreezeTime, -1);
+            Plugin.Instance.Log.LogInfo($"Round on {((Map)Game.Get(Game.Instance(lobbyManager), "map")).mapName} with {Count(Game.Get(Game.Instance(gameManager), "activePlayers"))} of {PlayersInLobby} players");
             return true;
         });
 
