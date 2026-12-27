@@ -3,11 +3,12 @@
 BepInEx plugins for Crab Game, one folder and project per plugin:
 
 - `AlwaysRun`: runs without holding the run key. Adds a checkbox to Settings > Controls.
-- `CustomPing`: replaces the ping shown in the player list (Tab) with a number from its config file.
+- `CopyProfileLink`: adds a button that copies a player's Steam profile link to the menu behind the three dots in the player list (Tab).
+- `CustomPing`: replaces the ping shown in the player list (Tab) with a number of your choice, typed at the top of that list or in the config file.
 - `FpsCounter`: shows the FPS in the top left corner. Local only.
 - `NewTagMod`: fills in the lobby creation menu for tag (name, player limit, mode and maps), keeps the game going without the lobby or win screen, skips the intro view, shows tag distances in the chat and blocks snowballs.
 - `NoMuck`: turns off the chat profanity filter.
-- `PluginManager`: adds a Plugins tab to the settings to turn plugins on and off.
+- `PluginManager`: adds a Plugins tab to the settings to turn plugins on and off, see their versions and update them from GitHub.
 - `SohIsGay`: joke plugin that fills the start menu with "soh is gay" text. Local only.
 - `UnlimitedFps`: removes the FPS limit when it is set to 500 or more.
 
@@ -27,6 +28,10 @@ dotnet build NoMuck -c Release       # one plugin
 - To add a plugin, create its folder and project, then run `dotnet sln add <folder>`. Also add it to the table in `README.md`.
 - User config is `BepInEx/config/<plugin>.cfg`, created on first launch.
 
+### Versions
+
+When a plugin changes, raise its version by 0.0.1 (1.0.1, then 1.0.2), both in `VERSION` in `Plugin.cs` and in `<Version>` in the project file. Once per push is enough. Without that, PluginManager does not offer the update. The build on GitHub fails if the two differ.
+
 ### Reference assemblies
 
 If a plugin needs another DLL, or a game update changes one, make a new copy with [Refasmer](https://github.com/JetBrains/Refasmer) (`dotnet tool install -g JetBrains.Refasmer.CliTool`). Never put the original DLLs in the repo.
@@ -37,7 +42,7 @@ refasmer --public --omit-non-api-members=false -O lib/unhollowed "<game>/BepInEx
 
 ### Downloads
 
-On every push to `main` that changes more than Markdown files, the `Build` workflow replaces the DLLs in the `latest` release, which the README links to. nightly.link was not used because it only serves zips.
+On every push to `main` that changes more than Markdown files, the `Build` workflow replaces the DLLs in the `latest` release, which the README links to. It also uploads `versions.txt`, the list of versions that PluginManager checks. nightly.link was not used because it only serves zips.
 
 ## Testing
 
@@ -95,9 +100,19 @@ How to go about it:
 - `PlayerInput` passes the pressed keys to the player movement with `SetInput(movement, crouching, jumping, sprinting)`. The prefix sets `sprinting` to true.
 - The checkbox is a copy of the "Hold to crouch" row, added when the settings menu starts. It is saved in the plugin's config, not in the game's save file.
 
+## CopyProfileLink
+
+- `Plugin.cs`: finds the window and patches it. `CopyButton.cs`: the button.
+- The three dots call `ManagePlayer` on the player's row, which opens one window shared by all rows. It has `kickBtn`, `banBtn` and `muteText`, and keeps the player's Steam ID in its only `ulong` field.
+- The button is a copy of the "Mute" one. A layout group places it, but the window has a fixed height and closes on clicks outside it, so the window is made taller.
+- `Show` runs whenever the window opens or closes, and resets the text after "Copied!".
+
 ## CustomPing
 
-- `Settings.cs`: `Enabled` and `Ping` entries, plus reloading when the file changes. `Patches.cs`: the Harmony prefix.
+- `Settings.cs`: `Enabled` and `Ping` entries, plus reloading when the file changes. `Patches.cs`: the Harmony patches. `PingField.cs`: the text field in the player list. `Ticker.cs`: injected MonoBehaviour that notices when typing ends.
+- The box is a copy of the "Players" tab with a new `TMP_InputField` in it.
+- The list is open while Tab is held. `PlayerInput.AlwaysInput` handles that key and the inventory slots, so it is skipped while typing. A release of Tab in that time is remembered, and the list closes when typing ends.
+- `Update` of the chat (Enter) and the pause menu (Escape) are skipped too. Movement needs nothing, because the game already stops it while the list is open.
 
 How ping works in the game:
 
@@ -127,8 +142,16 @@ Consequences:
 - Building a disabled plugin copies a new DLL next to the disabled one, which enables it again. After building everything, delete the new copy of plugins the user had disabled.
 - The settings tabs are two matching arrays, `settingMenus` (pages) and `btns` (tab buttons), shown with `Select(index)`. The tab is added to the end of both.
 - The page, tab button and rows are copies of the Controls page, the last tab and the "Hold to crouch" row. Never copy the "Reset save file" row: its button is wired up in the scene, so a copy would still reset the save.
-- PluginManager does not list itself, because it could not be turned on again in game.
+- PluginManager has no checkbox for itself, because it could not be turned on again in game. Its version is in the update row.
 - The menu exists twice, in the main menu and in the pause menu, with the same layout. Both get the tab.
+
+Updates:
+
+- `Updater.cs`: checks for and downloads updates. `Ticker.cs`: injected MonoBehaviour that lets the updater continue on the game's thread when a download is done.
+- `versions.txt` in the `latest` release has the newest versions. Only plugins whose DLL name and GUID are both in it are updated, so plugins by others are left alone. The GUID of disabled plugins is not known, so they are only updated once enabled.
+- A loaded DLL is renamed to `<name>.dll.replaced` and the new one put in its place. The old one is deleted on the next start.
+- The update row is a copy of the "Move Forward" key binding row without its script.
+- HTTPS works because BepInEx connects Mono to the game's own TLS, which checks certificates. That happens before plugins are loaded.
 
 ## SohIsGay
 
@@ -189,5 +212,4 @@ Map loading:
 ## UnlimitedFps
 
 - `CurrentSettings.UpdateMaxFps(limit)` is the only place that sets `Application.targetFrameRate`. It runs with the saved limit at launch and whenever the slider changes. The postfix sets -1 (no limit) from 500 up, so lower limits still work.
-- The launch call did not reach the patch in testing, probably because it runs before the plugins load. `ApplySaved` therefore also reads the limit from `SaveManager` when the plugin loads.
 - With VSync on, Unity ignores `targetFrameRate`, so the plugin has no effect.

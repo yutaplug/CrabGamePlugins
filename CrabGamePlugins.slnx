@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="AlwaysRun/AlwaysRun.csproj" />
+  <Project Path="CopyProfileLink/CopyProfileLink.csproj" />
   <Project Path="CustomPing/CustomPing.csproj" />
   <Project Path="NoMuck/NoMuck.csproj" />
   <Project Path="PluginManager/PluginManager.csproj" />

@@ -5,7 +5,7 @@
     <AssemblyName>CustomPing</AssemblyName>
     <RootNamespace>CustomPing</RootNamespace>
     <Product>CustomPing</Product>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -21,6 +21,9 @@
     <Reference Include="$(UnhollowedDir)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(UnhollowedDir)/Il2Cppmscorlib.dll" Private="false" />
     <Reference Include="$(UnhollowedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(UnhollowedDir)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(UnhollowedDir)/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(UnhollowedDir)/Unity.TextMeshPro.dll" Private="false" />
   </ItemGroup>
 
   <!-- Copy the built DLL straight into BepInEx/plugins, if the game is installed -->

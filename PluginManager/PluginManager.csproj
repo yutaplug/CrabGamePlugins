@@ -5,7 +5,7 @@
     <AssemblyName>PluginManager</AssemblyName>
     <RootNamespace>PluginManager</RootNamespace>
     <Product>PluginManager</Product>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -16,6 +16,7 @@
     <Reference Include="$(ReferenceDir)/core/BepInEx.Core.dll" Private="false" />
     <Reference Include="$(ReferenceDir)/core/BepInEx.IL2CPP.dll" Private="false" />
     <Reference Include="$(ReferenceDir)/core/0Harmony.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/SemanticVersioning.dll" Private="false" />
     <Reference Include="$(ReferenceDir)/core/UnhollowerBaseLib.dll" Private="false" />
     <Reference Include="$(ReferenceDir)/core/UnhollowerRuntimeLib.dll" Private="false" />
     <Reference Include="$(UnhollowedDir)/Assembly-CSharp.dll" Private="false" />

@@ -17,7 +17,6 @@ namespace UnlimitedFps
         {
             Instance = this;
             new Harmony(GUID).PatchAll(typeof(UpdateMaxFpsPatch));
-            UpdateMaxFpsPatch.ApplySaved();
             Log.LogInfo($"Initialized [{NAME} v{VERSION}]");
         }
     }

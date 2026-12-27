@@ -12,8 +12,17 @@ namespace CustomPing
         static ConfigEntry<int> ping;
         static DateTime lastWrite;
 
-        internal static bool Enabled => enabled.Value;
-        internal static int Ping => ping.Value;
+        internal static bool Enabled
+        {
+            get => enabled.Value;
+            set => Save(enabled, value);
+        }
+
+        internal static int Ping
+        {
+            get => ping.Value;
+            set => Save(ping, value);
+        }
 
         internal static string Describe() => Enabled ? $"showing ping {Ping}" : "disabled, showing real ping";
 
@@ -21,7 +30,14 @@ namespace CustomPing
         {
             file = config;
             enabled = config.Bind("General", "Enabled", true, "Show the custom ping instead of your real one.");
-            ping = config.Bind("General", "Ping", 69, "The ping shown next to your name in the player list (Tab). Whole numbers only, negatives work too. Changes apply in game within a few seconds of saving this file.");
+            ping = config.Bind("General", "Ping", 69, "The ping shown next to your name in the player list (Tab). Whole numbers only, negatives work too. Can also be changed in game, at the top of the player list. Changes apply in game within a few seconds of saving this file.");
+            lastWrite = File.GetLastWriteTimeUtc(file.ConfigFilePath);
+        }
+
+        // Setting a value also writes the file, which is not an edit to pick up.
+        static void Save<T>(ConfigEntry<T> entry, T value)
+        {
+            entry.Value = value;
             lastWrite = File.GetLastWriteTimeUtc(file.ConfigFilePath);
         }
 

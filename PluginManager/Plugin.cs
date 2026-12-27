@@ -1,4 +1,5 @@
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.IL2CPP;
 using HarmonyLib;
 using System;
@@ -12,7 +13,7 @@ namespace PluginManager
     {
         public const string GUID = "PluginManager";
         public const string NAME = "PluginManager";
-        public const string VERSION = "1.0.0";
+        public const string VERSION = "1.0.1";
 
         const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
@@ -26,6 +27,8 @@ namespace PluginManager
         public override void Load()
         {
             Instance = this;
+            ConfigEntry<bool> checkForUpdates = Config.Bind("General", "CheckForUpdates", true, "Check GitHub for new versions when the game starts. They are only installed when you click \"Update all\" in the Plugins tab.");
+            PluginFile.DeleteReplaced();
 
             Type[] types = typeof(CurrentSettings).Assembly.GetTypes();
             Type With(params string[] properties) => types.FirstOrDefault(t => properties.All(p => t.GetProperty(p, Declared) != null));
@@ -40,6 +43,9 @@ namespace PluginManager
             }
 
             new Harmony(GUID).PatchAll(typeof(SettingsStartPatch));
+            AddComponent<Ticker>();
+            if (checkForUpdates.Value)
+                Updater.Check();
             Log.LogInfo($"Initialized [{NAME} v{VERSION}]");
         }
     }

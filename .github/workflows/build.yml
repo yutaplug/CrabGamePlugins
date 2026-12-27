@@ -23,6 +23,16 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build -c Release
 
+      # PluginManager reads this list to find updates. The version is in two files, so check that they match.
+      - name: List the versions
+        run: |
+          for plugin in */Plugin.cs; do
+            name=$(dirname "$plugin")
+            version=$(grep -oP 'VERSION = "\K[^"]+' "$plugin")
+            grep -q "<Version>$version</Version>" "$name/$name.csproj" || { echo "::error::$name has different versions in Plugin.cs and $name.csproj"; exit 1; }
+            echo "$name $version"
+          done | tee versions.txt
+
       # The README links to the files of this release, so it is updated instead of making a new one
       - name: Update the release
         if: github.ref == 'refs/heads/main'
@@ -35,3 +45,5 @@ jobs:
             gh release create latest --target "$GITHUB_SHA" --title "Latest build" --notes "Built automatically from the newest commit on main."
           fi
           gh release upload latest */bin/Release/*.dll --clobber
+          # Last, so that PluginManager never sees a version before its DLL is there
+          gh release upload latest versions.txt --clobber
