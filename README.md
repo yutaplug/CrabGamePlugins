@@ -8,10 +8,12 @@
 |---|---|---|
 | **AlwaysRun** | Run without holding the run key. Adds an "Always Run" checkbox to Settings > Controls. | [AlwaysRun.dll](https://github.com/yutaplug/CrabGamePlugins/releases/download/latest/AlwaysRun.dll) |
 | **CustomPing** | Shows a number of your choice as your ping in the player list. The whole lobby sees it. | [CustomPing.dll](https://github.com/yutaplug/CrabGamePlugins/releases/download/latest/CustomPing.dll) |
+| **FpsCounter** | Shows your FPS in the top left corner. | [FpsCounter.dll](https://github.com/yutaplug/CrabGamePlugins/releases/download/latest/FpsCounter.dll) |
 | **NewTagMod** | Fills in the lobby menu for tag (name, player limit, mode and maps). In lobbies you host, the game starts when someone joins and keeps going without the win screen or lobby, and the chat shows from how far away someone was tagged. Nobody can pick up snowballs. Also skips the intro view of each round. | [NewTagMod.dll](https://github.com/yutaplug/CrabGamePlugins/releases/download/latest/NewTagMod.dll) |
 | **NoMuck** | Turns off the chat profanity filter. | [NoMuck.dll](https://github.com/yutaplug/CrabGamePlugins/releases/download/latest/NoMuck.dll) |
 | **PluginManager** | Adds a Plugins tab to the settings to turn plugins on and off. Changes apply after a restart. | [PluginManager.dll](https://github.com/yutaplug/CrabGamePlugins/releases/download/latest/PluginManager.dll) |
 | **SohIsGay** | Joke plugin that fills the start menu with text. Only you see it. | [SohIsGay.dll](https://github.com/yutaplug/CrabGamePlugins/releases/download/latest/SohIsGay.dll) |
+| **UnlimitedFps** | Removes the FPS limit when it is set to 500 in the settings. Lower limits still work. Needs VSync off. | [UnlimitedFps.dll](https://github.com/yutaplug/CrabGamePlugins/releases/download/latest/UnlimitedFps.dll) |
 
 The downloads are always the latest build of `main`.
 

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>FpsCounter</AssemblyName>
+    <RootNamespace>FpsCounter</RootNamespace>
+    <Product>FpsCounter</Product>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(ReferenceDir)/core/BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/BepInEx.IL2CPP.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/0Harmony.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/UnhollowerBaseLib.dll" Private="false" />
+    <Reference Include="$(ReferenceDir)/core/UnhollowerRuntimeLib.dll" Private="false" />
+    <Reference Include="$(UnhollowedDir)/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(UnhollowedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(UnhollowedDir)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(UnhollowedDir)/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(UnhollowedDir)/Unity.TextMeshPro.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Copy the built DLL straight into BepInEx/plugins, if the game is installed -->
+  <Target Name="CopyToPlugins" AfterTargets="Build" Condition="'$(GameInstalled)' == 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins" />
+    <Message Importance="high" Text="Copied $(TargetFileName) to $(BepInExDir)/plugins" />
+  </Target>
+
+</Project>

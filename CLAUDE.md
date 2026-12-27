@@ -4,10 +4,12 @@ BepInEx plugins for Crab Game, one folder and project per plugin:
 
 - `AlwaysRun`: runs without holding the run key. Adds a checkbox to Settings > Controls.
 - `CustomPing`: replaces the ping shown in the player list (Tab) with a number from its config file.
+- `FpsCounter`: shows the FPS in the top left corner. Local only.
 - `NewTagMod`: fills in the lobby creation menu for tag (name, player limit, mode and maps), keeps the game going without the lobby or win screen, skips the intro view, shows tag distances in the chat and blocks snowballs.
 - `NoMuck`: turns off the chat profanity filter.
 - `PluginManager`: adds a Plugins tab to the settings to turn plugins on and off.
 - `SohIsGay`: joke plugin that fills the start menu with "soh is gay" text. Local only.
+- `UnlimitedFps`: removes the FPS limit when it is set to 500 or more.
 
 This is the only `CLAUDE.md`. Document every plugin here, not in its own folder.
 
@@ -112,6 +114,12 @@ Consequences:
 - The timers run every 2 to 5 seconds, so a change takes a few seconds to appear.
 - The methods calling `SendClientPing` have obfuscated names and decoy copies. Patch `SendClientPing` itself, not its callers.
 
+## FpsCounter
+
+- `Plugin.cs`: entry point and config (`FontSize`, read at launch). `Ticker.cs`: injected MonoBehaviour that counts frames and shows the average every 0.5 s. `Overlay.cs`: the text.
+- The canvas is destroyed when the scene changes, even though its parent, BepInEx's own object, is not. `Show` then creates it again. That waits until the game shows a text, because the font is taken from it.
+- The game has its own FPS text, but it is part of a debug overlay with frame time, ping and memory, so it is not used.
+
 ## PluginManager
 
 - `PluginFile.cs`: finds plugins and enables or disables them. `PluginsTab.cs`: the tab. `Plugin.cs`: finds the settings classes and patches the menu.
@@ -177,3 +185,9 @@ Snowballs:
 Map loading:
 
 - `NextGame` clears the loaded flag of every client, and the host keeps everyone on the loading screen until all playing clients have loaded or a timer runs out. Whoever is too late is eliminated. `StartGames` calls `NextGame`, so non-stop mode keeps this wait.
+
+## UnlimitedFps
+
+- `CurrentSettings.UpdateMaxFps(limit)` is the only place that sets `Application.targetFrameRate`. It runs with the saved limit at launch and whenever the slider changes. The postfix sets -1 (no limit) from 500 up, so lower limits still work.
+- The launch call did not reach the patch in testing, probably because it runs before the plugins load. `ApplySaved` therefore also reads the limit from `SaveManager` when the plugin loads.
+- With VSync on, Unity ignores `targetFrameRate`, so the plugin has no effect.

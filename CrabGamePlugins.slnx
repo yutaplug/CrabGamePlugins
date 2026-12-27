@@ -4,5 +4,7 @@
   <Project Path="NoMuck/NoMuck.csproj" />
   <Project Path="PluginManager/PluginManager.csproj" />
   <Project Path="SohIsGay/SohIsGay.csproj" />
+  <Project Path="FpsCounter/FpsCounter.csproj" />
   <Project Path="NewTagMod/NewTagMod.csproj" />
+  <Project Path="UnlimitedFps/UnlimitedFps.csproj" />
 </Solution>
